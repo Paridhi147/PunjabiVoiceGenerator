@@ -24,6 +24,8 @@ def index():
         audio_file = filename
 
     return render_template("index.html", audio_file=audio_file)
-
+@app.route("/test")
+def test():
+    return "Flask is working!"
 if __name__ == "__main__":
     app.run(debug=True)
