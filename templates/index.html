@@ -3,30 +3,86 @@
 <head>
     <title>Punjabi Voice Generator</title>
 </head>
+
 <body>
 
     <h1>Punjabi Voice Generator</h1>
 
     <form method="POST">
-        <textarea name="text" rows="6" cols="50"
-        placeholder="Punjabi text likho"></textarea>
+
+        <textarea
+            name="text"
+            rows="6"
+            cols="50"
+            placeholder="Punjabi text likho"
+            required
+        ></textarea>
+
         <br><br>
 
-        <button type="submit">Generate Voice</button>
+        <label for="voice">
+            <strong>Select Voice:</strong>
+        </label>
+
+        <br><br>
+
+        <select name="voice" id="voice">
+
+            <option
+                value="vaani"
+                {% if selected_voice == "vaani" %}selected{% endif %}
+            >
+                Vaani - Female
+            </option>
+
+            <option
+                value="ojas"
+                {% if selected_voice == "ojas" %}selected{% endif %}
+            >
+                Ojas - Male
+            </option>
+
+        </select>
+
+        <br><br>
+
+        <button type="submit">
+            Generate Voice
+        </button>
+
     </form>
 
+
+    {% if error %}
+
+        <p>
+            <strong>{{ error }}</strong>
+        </p>
+
+    {% endif %}
+
+
     {% if audio_file %}
+
         <h3>Generated Voice:</h3>
 
         <audio controls>
-            <source src="{{ url_for('static', filename='audio/' + audio_file) }}" type="audio/mpeg">
+            <source
+                src="{{ url_for('static', filename='audio/' + audio_file) }}"
+                type="audio/mpeg"
+            >
+            Your browser does not support the audio element.
         </audio>
 
         <br><br>
 
-        <a href="{{ url_for('static', filename='audio/' + audio_file) }}" download>
+        <a
+            href="{{ url_for('static', filename='audio/' + audio_file) }}"
+            download
+        >
             Download MP3
         </a>
+
     {% endif %}
 
 </body>
