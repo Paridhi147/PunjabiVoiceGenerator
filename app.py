@@ -1,5 +1,5 @@
-from flask import Flask, render_template, request, send_file
-from gtts import gTTS
+from flask import Flask, render_template, request
+import azure.cognitiveservices.speech as speechsdk
 import os
 import uuid
 
@@ -8,21 +8,131 @@ app = Flask(__name__)
 AUDIO_FOLDER = "static/audio"
 os.makedirs(AUDIO_FOLDER, exist_ok=True)
 
+
+def generate_punjabi_voice(text, filepath):
+
+    speech_key = os.environ.get("SPEECH_KEY")
+    speech_region = os.environ.get("SPEECH_REGION")
+
+    if not speech_key or not speech_region:
+        raise Exception("Azure Speech credentials are not configured.")
+
+    # Configure Azure Speech
+    speech_config = speechsdk.SpeechConfig(
+        subscription=speech_key,
+        region=speech_region
+    )
+
+    # Punjabi (India) neural voice
+    speech_config.speech_synthesis_voice_name = "pa-IN-VaaniNeural"
+
+    # Save the generated speech as MP3
+    audio_config = speechsdk.audio.AudioOutputConfig(
+        filename=filepath
+    )
+
+    synthesizer = speechsdk.SpeechSynthesizer(
+        speech_config=speech_config,
+        audio_config=audio_config
+    )
+
+    result = synthesizer.speak_text_async(text).get()
+
+    if result.reason == speechsdk.ResultReason.SynthesizingAudioCompleted:
+
+        print("Punjabi voice generated successfully.")
+        return True
+
+    elif result.reason == speechsdk.ResultReason.Canceled:
+
+        cancellation = result.cancellation_details
+
+        print("Speech synthesis canceled.")
+        print("Reason:", cancellation.reason)
+        print("Error:", cancellation.error_details)
+
+        raise Exception(
+            "Azure Speech synthesis failed: "
+            + str(cancellation.error_details)
+        )
+
+    else:
+
+        raise Exception("Unknown Azure Speech synthesis error.")
+
+
 @app.route("/", methods=["GET", "POST"])
 def index():
+
     audio_file = None
+    error = None
 
     if request.method == "POST":
-        text = request.form["text"]
+
+        text = request.form.get("text", "").strip()
+
+        # Check whether text was entered
+        if not text:
+
+            error = "Please enter some Punjabi text."
+
+            return render_template(
+                "index.html",
+                audio_file=None,
+                error=error
+            )
 
         filename = f"{uuid.uuid4()}.mp3"
-        filepath = os.path.join(AUDIO_FOLDER, filename)
 
-        tts = gTTS(text=text, lang="pa")
-        tts.save(filepath)
+        filepath = os.path.join(
+            AUDIO_FOLDER,
+            filename
+        )
 
-        audio_file = filename
+        try:
 
+            print("Generating Punjabi voice...")
+            print("Text:", text)
+
+            generate_punjabi_voice(
+                text,
+                filepath
+            )
+
+            audio_file = filename
+
+        except Exception as e:
+
+            print("TTS ERROR:", str(e))
+
+            # Remove incomplete audio file
+            if os.path.exists(filepath):
+                os.remove(filepath)
+
+            error = (
+                "Unable to generate voice. "
+                "Please try again."
+            )
+
+    return render_template(
+        "index.html",
+        audio_file=audio_file,
+        error=error
+    )
+
+
+@app.route("/test")
+def test():
+
+    return "Flask is working!"
+
+
+if __name__ == "__main__":
+
+    app.run(
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", 5000))
+    )
     return render_template("index.html", audio_file=audio_file)
 @app.route("/test")
 def test():
